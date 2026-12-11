@@ -76,9 +76,10 @@ class SplitMarkdownTests(unittest.TestCase):
 
         self.assertEqual(count, 1)
         gemini_client.embed_content.assert_called_once_with(
-            model="models/text-embedding-004",
+            model="models/gemini-embedding-001",
             content="Billing\n\nRefunds are available within 14 days.",
             task_type="retrieval_document",
+            output_dimensionality=768,
         )
         chroma_client.get_or_create_collection.assert_called_once_with(
             name="knowledge_chunks",

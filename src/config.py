@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-EMBEDDING_MODEL = "models/text-embedding-004"
+EMBEDDING_MODEL = "models/gemini-embedding-001"
 CHAT_MODEL = "gemini-1.5-flash"
 EMBEDDING_DIMENSIONS = 768
 VECTOR_COLLECTION = "knowledge_chunks"

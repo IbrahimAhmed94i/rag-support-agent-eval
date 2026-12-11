@@ -49,9 +49,10 @@ class RagChainTests(unittest.TestCase):
         self.assertEqual(result["sources"][0]["id"], "chunk-1")
         self.assertEqual(result["sources"][0]["content"], self.chunk["content"])
         self.gemini_client.embed_content.assert_called_once_with(
-            model="models/text-embedding-004",
+            model="models/gemini-embedding-001",
             content="Can I get a refund?",
             task_type="retrieval_query",
+            output_dimensionality=768,
         )
         self.gemini_client.GenerativeModel.assert_called_once()
         generation_config = self.gemini_client.GenerativeModel.call_args.kwargs[

@@ -13,6 +13,7 @@ def embed_text(gemini_client: Any, text: str, *, task_type: str) -> list[float]:
         model=EMBEDDING_MODEL,
         content=text,
         task_type=task_type,
+        output_dimensionality=EMBEDDING_DIMENSIONS,
     )
     embedding = response["embedding"]
     if len(embedding) != EMBEDDING_DIMENSIONS:

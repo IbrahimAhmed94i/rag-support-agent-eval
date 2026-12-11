@@ -57,7 +57,7 @@ paragraph, and then sentence boundaries. A chunk is limited to 900 whitespace-
 separated words, including its heading path, with up to 120 words of overlap
 between chunks in the same section. Long sentences are split at word boundaries
 only when needed to satisfy the limit. Each chunk is embedded with
-`models/text-embedding-004` (768 dimensions). Query embeddings use the
+`models/gemini-embedding-001` (768 dimensions). Query embeddings use the
 `retrieval_query` task type, and stored document embeddings use
 `retrieval_document`. Answers are generated with `gemini-1.5-flash` and
 configured to return JSON. ChromaDB uses cosine distance to return at most three
