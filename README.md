@@ -94,6 +94,24 @@ The UI loads `.env` automatically, keeps the conversation in the Streamlit
 session, and displays retrieved sources for support questions or the order
 status tool used for order queries.
 
+## 🚀 Live Demo
+
+Try the [AcmeCloud Support Agent](https://rag-support-agent-eval-nkdsx29ks73hi9hkapq8rn.streamlit.app/).
+
+## 📸 Screenshots
+
+### Chat Interface (Empty State)
+
+![Empty State](./Screenshot_٢٠٢٦١٢١٢-٠١١٨٢٧_three.jpg)
+
+### Agent Responding with Tool Calling (Order Status)
+
+![Tool Calling](./Screenshot_٢٠٢٦١٢١٢-٠١١٨٥٧_%20tow.jpg)
+
+### Light Theme
+
+![Light Theme](./Screenshot_٢٠٢٦١٢١٢-٠١٢٠٥٦_%20one.jpg)
+
 ## Agent evaluation
 
 After setting `GEMINI_API_KEY` and ingesting the support knowledge base, run the
