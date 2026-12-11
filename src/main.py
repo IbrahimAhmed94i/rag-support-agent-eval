@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from src.agent import run_agent
 from src.rag_chain import answer_question
 
 app = FastAPI(title="AcmeCloud Support Agent", version="0.1.0")
@@ -36,7 +37,17 @@ class ChatResponse(BaseModel):
     sources: list[Source]
 
 
+class AgentResponse(ChatResponse):
+    tool_used: str
+
+
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest) -> ChatResponse:
     """Answer a customer question using retrieved support documentation."""
     return ChatResponse.model_validate(answer_question(request.question))
+
+
+@app.post("/agent", response_model=AgentResponse)
+def agent(request: ChatRequest) -> AgentResponse:
+    """Answer a customer question using an agent tool or support documentation."""
+    return AgentResponse.model_validate(run_agent(request.question))

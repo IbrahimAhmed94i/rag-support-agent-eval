@@ -9,7 +9,9 @@ A Python 3.10+ customer-support API using retrieval-augmented generation
 - `src/ingest.py` chunks the markdown, creates embeddings, and upserts records.
 - `src/rag_chain.py` retrieves the three most relevant chunks and generates a
   context-grounded answer with citations.
-- `src/main.py` exposes `POST /chat`.
+- `src/agent.py` uses Gemini function calling to route order-status questions
+  to a mock order tool and support questions to the RAG chain.
+- `src/main.py` exposes `POST /chat` and `POST /agent`.
 - `tests/` contains focused unit tests.
 
 ## Setup
@@ -49,6 +51,19 @@ The response contains the answer and each cited source chunk, including its
 source ID, content, and heading metadata. If retrieval returns no chunks, the
 agent responds that it lacks enough information and returns an empty source list.
 Model citations are checked against retrieved chunk IDs before the API responds.
+
+Use the agent endpoint to route a question to either the mock order-status tool
+or the support-documentation RAG chain:
+
+```sh
+curl -X POST http://127.0.0.1:8000/agent \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"Where is order 12345?"}'
+```
+
+The agent response includes `answer`, `sources`, and `tool_used`. The mock order
+database contains order `12345`, which is shipped with expected delivery on
+`2026-12-15`.
 
 ## Chunking and retrieval
 
