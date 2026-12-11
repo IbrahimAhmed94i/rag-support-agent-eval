@@ -8,15 +8,14 @@ from pathlib import Path
 from typing import Any
 
 from src.config import (
-    EMBEDDING_MODEL,
     VECTOR_TABLE,
-    create_openai_client,
+    create_gemini_client,
     create_supabase_client,
 )
+from src.embeddings import embed_text
 
 MAX_CHUNK_WORDS = 900
 CHUNK_OVERLAP_WORDS = 120
-EMBEDDING_BATCH_SIZE = 64
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
@@ -177,25 +176,16 @@ def ingest_knowledge_base(path: Path | None = None) -> int:
     if not chunks:
         raise ValueError(f"No content chunks found in {knowledge_path}")
 
-    openai_client = create_openai_client()
+    gemini_client = create_gemini_client()
     supabase_client = create_supabase_client()
 
-    for start in range(0, len(chunks), EMBEDDING_BATCH_SIZE):
-        batch = chunks[start : start + EMBEDDING_BATCH_SIZE]
-        embedding_response = openai_client.embeddings.create(
-            model=EMBEDDING_MODEL,
-            input=[chunk["content"] for chunk in batch],
+    for chunk in chunks:
+        embedding = embed_text(
+            gemini_client, chunk["content"], task_type="retrieval_document"
         )
-        records = [
-            {
-                **chunk,
-                "embedding": embedding.embedding,
-            }
-            for chunk, embedding in zip(batch, embedding_response.data, strict=True)
-        ]
         (
             supabase_client.table(VECTOR_TABLE)
-            .upsert(records, on_conflict="chunk_id")
+            .upsert({**chunk, "embedding": embedding}, on_conflict="chunk_id")
             .execute()
         )
 

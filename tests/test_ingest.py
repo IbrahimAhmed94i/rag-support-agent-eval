@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
-from src.ingest import split_markdown
+from src.ingest import ingest_knowledge_base, split_markdown
 
 
 class SplitMarkdownTests(unittest.TestCase):
@@ -52,3 +56,45 @@ class SplitMarkdownTests(unittest.TestCase):
             split_markdown("Text", max_words=0)
         with self.assertRaises(ValueError):
             split_markdown("Text", overlap_words=-1)
+
+    @patch("src.ingest.create_supabase_client")
+    @patch("src.ingest.create_gemini_client")
+    def test_ingestion_uses_gemini_document_embeddings(
+        self, create_gemini_client: Mock, create_supabase_client: Mock
+    ) -> None:
+        gemini_client = Mock()
+        gemini_client.embed_content.return_value = {"embedding": [0.1] * 768}
+        create_gemini_client.return_value = gemini_client
+        supabase_client = Mock()
+        create_supabase_client.return_value = supabase_client
+        knowledge = "# Billing\n\nRefunds are available within 14 days."
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "knowledge_base.md"
+            path.write_text(knowledge, encoding="utf-8")
+            count = ingest_knowledge_base(path)
+
+        self.assertEqual(count, 1)
+        gemini_client.embed_content.assert_called_once_with(
+            model="models/text-embedding-004",
+            content="Billing\n\nRefunds are available within 14 days.",
+            task_type="retrieval_document",
+        )
+        upserted = supabase_client.table.return_value.upsert.call_args.args[0]
+        self.assertEqual(len(upserted["embedding"]), 768)
+
+    @patch("src.ingest.create_supabase_client")
+    @patch("src.ingest.create_gemini_client")
+    def test_ingestion_rejects_wrong_embedding_dimensions(
+        self, create_gemini_client: Mock, create_supabase_client: Mock
+    ) -> None:
+        gemini_client = Mock()
+        gemini_client.embed_content.return_value = {"embedding": [0.1, 0.2]}
+        create_gemini_client.return_value = gemini_client
+        create_supabase_client.return_value = Mock()
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "knowledge_base.md"
+            path.write_text("# Billing\n\nRefunds.", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Expected 768-dimensional"):
+                ingest_knowledge_base(path)

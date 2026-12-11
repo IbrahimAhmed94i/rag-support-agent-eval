@@ -1,7 +1,7 @@
 # AcmeCloud Support Agent
 
 A Python 3.10+ customer-support API using retrieval-augmented generation
-(RAG), OpenAI embeddings/chat completions, and Supabase pgvector.
+(RAG), the Gemini API, and Supabase pgvector.
 
 ## Project layout
 
@@ -31,11 +31,11 @@ A Python 3.10+ customer-support API using retrieval-augmented generation
      chunk_id text primary key,
      content text not null,
      metadata jsonb not null default '{}'::jsonb,
-     embedding extensions.vector(1536) not null
+     embedding extensions.vector(768) not null
    );
 
    create or replace function public.match_knowledge_chunks(
-     query_embedding extensions.vector(1536),
+     query_embedding extensions.vector(768),
      match_count int default 3
    )
    returns table (
@@ -58,10 +58,12 @@ A Python 3.10+ customer-support API using retrieval-augmented generation
    $$;
    ```
 
-3. Set `OPENAI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_KEY` in the environment.
+3. Create a Gemini API key in Google AI Studio. Set `GEMINI_API_KEY`,
+   `SUPABASE_URL`, and `SUPABASE_KEY` in the environment.
    `.env.example` lists the variable names. The application does not load `.env`
    files automatically. Keep Supabase service-role credentials on the server
    only; configure table permissions and row-level security for your deployment.
+   The Gemini API offers a free tier subject to Google's current quotas and terms.
 
 ## Ingest and run
 
@@ -92,8 +94,11 @@ paragraph, and then sentence boundaries. A chunk is limited to 900 whitespace-
 separated words, including its heading path, with up to 120 words of overlap
 between chunks in the same section. Long sentences are split at word boundaries
 only when needed to satisfy the limit. Each chunk is embedded with
-`text-embedding-3-small` (1536 dimensions). Retrieval uses pgvector cosine
-distance to return at most three chunks.
+`models/text-embedding-004` (768 dimensions). Query embeddings use the
+`retrieval_query` task type, and stored document embeddings use
+`retrieval_document`. Answers are generated with `gemini-1.5-flash` and
+configured to return JSON. Retrieval uses pgvector cosine distance to return at
+most three chunks.
 
 ## Tests
 

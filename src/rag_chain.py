@@ -7,12 +7,12 @@ from typing import Any
 
 from src.config import (
     CHAT_MODEL,
-    EMBEDDING_MODEL,
     MATCH_FUNCTION,
     RETRIEVAL_COUNT,
-    create_openai_client,
+    create_gemini_client,
     create_supabase_client,
 )
+from src.embeddings import embed_text
 
 SYSTEM_PROMPT = """\
 You are the AcmeCloud customer-support assistant.
@@ -84,21 +84,20 @@ def answer_question(
     question: str,
     *,
     supabase_client: Any | None = None,
-    openai_client: Any | None = None,
+    gemini_client: Any | None = None,
 ) -> dict[str, Any]:
     """Retrieve up to three relevant chunks and answer only from their content."""
     if not question or not question.strip():
         raise ValueError("question must not be empty")
 
-    if openai_client is None:
-        openai_client = create_openai_client()
+    if gemini_client is None:
+        gemini_client = create_gemini_client()
     if supabase_client is None:
         supabase_client = create_supabase_client()
 
-    query_embedding = openai_client.embeddings.create(
-        model=EMBEDDING_MODEL,
-        input=[question.strip()],
-    ).data[0].embedding
+    query_embedding = embed_text(
+        gemini_client, question.strip(), task_type="retrieval_query"
+    )
     retrieval_response = supabase_client.rpc(
         MATCH_FUNCTION,
         {
@@ -119,23 +118,20 @@ def answer_question(
         }
         for chunk in retrieved_chunks
     ]
-    completion = openai_client.chat.completions.create(
-        model=CHAT_MODEL,
-        temperature=0,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {
-                "role": "user",
-                "content": (
-                    "Retrieved context (JSON):\n"
-                    f"{json.dumps(context, ensure_ascii=False)}\n\n"
-                    f"User question:\n{question.strip()}"
-                ),
-            },
-        ],
+    model = gemini_client.GenerativeModel(
+        model_name=CHAT_MODEL,
+        system_instruction=SYSTEM_PROMPT,
+        generation_config={
+            "response_mime_type": "application/json",
+            "temperature": 0,
+        },
     )
-    raw_content = completion.choices[0].message.content
+    completion = model.generate_content(
+        "Retrieved context (JSON):\n"
+        f"{json.dumps(context, ensure_ascii=False)}\n\n"
+        f"User question:\n{question.strip()}"
+    )
+    raw_content = completion.text
     if not raw_content:
         raise ValueError("The support model returned an empty response")
     return _validate_model_result(raw_content, retrieved_chunks)

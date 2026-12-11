@@ -6,9 +6,9 @@ import os
 from dataclasses import dataclass
 
 
-EMBEDDING_MODEL = "text-embedding-3-small"
-CHAT_MODEL = "gpt-4o-mini"
-EMBEDDING_DIMENSIONS = 1536
+EMBEDDING_MODEL = "models/text-embedding-004"
+CHAT_MODEL = "gemini-1.5-flash"
+EMBEDDING_DIMENSIONS = 768
 VECTOR_TABLE = "knowledge_chunks"
 MATCH_FUNCTION = "match_knowledge_chunks"
 RETRIEVAL_COUNT = 3
@@ -20,18 +20,18 @@ class ConfigurationError(RuntimeError):
 
 @dataclass(frozen=True)
 class Settings:
-    openai_api_key: str
+    gemini_api_key: str
     supabase_url: str
     supabase_key: str
 
 
 def get_settings() -> Settings:
     """Load required settings, failing explicitly when any are absent."""
-    openai_api_key = os.getenv("OPENAI_API_KEY")
+    gemini_api_key = os.getenv("GEMINI_API_KEY")
     supabase_url = os.getenv("SUPABASE_URL")
     supabase_key = os.getenv("SUPABASE_KEY")
     required = {
-        "OPENAI_API_KEY": openai_api_key,
+        "GEMINI_API_KEY": gemini_api_key,
         "SUPABASE_URL": supabase_url,
         "SUPABASE_KEY": supabase_key,
     }
@@ -42,17 +42,18 @@ def get_settings() -> Settings:
         )
 
     return Settings(
-        openai_api_key=openai_api_key,
+        gemini_api_key=gemini_api_key,
         supabase_url=supabase_url,
         supabase_key=supabase_key,
     )
 
 
-def create_openai_client():
-    """Create an OpenAI client from the configured API key."""
-    from openai import OpenAI
+def create_gemini_client():
+    """Configure the Gemini SDK from the configured API key."""
+    import google.generativeai as genai
 
-    return OpenAI(api_key=get_settings().openai_api_key)
+    genai.configure(api_key=get_settings().gemini_api_key)
+    return genai
 
 
 def create_supabase_client():
