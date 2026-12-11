@@ -7,10 +7,10 @@ from typing import Any
 
 from src.config import (
     CHAT_MODEL,
-    MATCH_FUNCTION,
     RETRIEVAL_COUNT,
+    VECTOR_COLLECTION,
+    create_chroma_client,
     create_gemini_client,
-    create_supabase_client,
 )
 from src.embeddings import embed_text
 
@@ -83,7 +83,7 @@ def _validate_model_result(
 def answer_question(
     question: str,
     *,
-    supabase_client: Any | None = None,
+    chroma_client: Any | None = None,
     gemini_client: Any | None = None,
 ) -> dict[str, Any]:
     """Retrieve up to three relevant chunks and answer only from their content."""
@@ -92,20 +92,31 @@ def answer_question(
 
     if gemini_client is None:
         gemini_client = create_gemini_client()
-    if supabase_client is None:
-        supabase_client = create_supabase_client()
+    if chroma_client is None:
+        chroma_client = create_chroma_client()
 
     query_embedding = embed_text(
         gemini_client, question.strip(), task_type="retrieval_query"
     )
-    retrieval_response = supabase_client.rpc(
-        MATCH_FUNCTION,
+    collection = chroma_client.get_collection(name=VECTOR_COLLECTION)
+    retrieval_response = collection.query(
+        query_embeddings=[query_embedding],
+        n_results=RETRIEVAL_COUNT,
+        include=["documents", "metadatas"],
+    )
+    chunk_ids = retrieval_response["ids"][0]
+    documents = retrieval_response["documents"][0]
+    metadatas = retrieval_response["metadatas"][0]
+    retrieved_chunks = [
         {
-            "query_embedding": query_embedding,
-            "match_count": RETRIEVAL_COUNT,
-        },
-    ).execute()
-    retrieved_chunks = retrieval_response.data or []
+            "chunk_id": chunk_id,
+            "content": content,
+            "metadata": metadata or {},
+        }
+        for chunk_id, content, metadata in zip(
+            chunk_ids, documents, metadatas, strict=True
+        )
+    ]
 
     if not retrieved_chunks:
         return {"answer": INSUFFICIENT_CONTEXT_ANSWER, "sources": []}

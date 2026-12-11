@@ -57,16 +57,16 @@ class SplitMarkdownTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             split_markdown("Text", overlap_words=-1)
 
-    @patch("src.ingest.create_supabase_client")
+    @patch("src.ingest.create_chroma_client")
     @patch("src.ingest.create_gemini_client")
     def test_ingestion_uses_gemini_document_embeddings(
-        self, create_gemini_client: Mock, create_supabase_client: Mock
+        self, create_gemini_client: Mock, create_chroma_client: Mock
     ) -> None:
         gemini_client = Mock()
         gemini_client.embed_content.return_value = {"embedding": [0.1] * 768}
         create_gemini_client.return_value = gemini_client
-        supabase_client = Mock()
-        create_supabase_client.return_value = supabase_client
+        chroma_client = Mock()
+        create_chroma_client.return_value = chroma_client
         knowledge = "# Billing\n\nRefunds are available within 14 days."
 
         with TemporaryDirectory() as directory:
@@ -80,18 +80,26 @@ class SplitMarkdownTests(unittest.TestCase):
             content="Billing\n\nRefunds are available within 14 days.",
             task_type="retrieval_document",
         )
-        upserted = supabase_client.table.return_value.upsert.call_args.args[0]
-        self.assertEqual(len(upserted["embedding"]), 768)
+        chroma_client.get_or_create_collection.assert_called_once_with(
+            name="knowledge_chunks",
+            metadata={"hnsw:space": "cosine"},
+        )
+        upserted = chroma_client.get_or_create_collection.return_value.upsert
+        self.assertEqual(len(upserted.call_args.kwargs["embeddings"][0]), 768)
+        self.assertEqual(
+            upserted.call_args.kwargs["documents"],
+            ["Billing\n\nRefunds are available within 14 days."],
+        )
 
-    @patch("src.ingest.create_supabase_client")
+    @patch("src.ingest.create_chroma_client")
     @patch("src.ingest.create_gemini_client")
     def test_ingestion_rejects_wrong_embedding_dimensions(
-        self, create_gemini_client: Mock, create_supabase_client: Mock
+        self, create_gemini_client: Mock, create_chroma_client: Mock
     ) -> None:
         gemini_client = Mock()
         gemini_client.embed_content.return_value = {"embedding": [0.1, 0.2]}
         create_gemini_client.return_value = gemini_client
-        create_supabase_client.return_value = Mock()
+        create_chroma_client.return_value = Mock()
 
         with TemporaryDirectory() as directory:
             path = Path(directory) / "knowledge_base.md"

@@ -1,7 +1,7 @@
 # AcmeCloud Support Agent
 
 A Python 3.10+ customer-support API using retrieval-augmented generation
-(RAG), the Gemini API, and Supabase pgvector.
+(RAG), the Gemini API, and ChromaDB.
 
 ## Project layout
 
@@ -22,47 +22,10 @@ A Python 3.10+ customer-support API using retrieval-augmented generation
    pip install -r requirements.txt
    ```
 
-2. Create a Supabase project and run the following SQL in its SQL editor:
-
-   ```sql
-   create extension if not exists vector with schema extensions;
-
-   create table if not exists public.knowledge_chunks (
-     chunk_id text primary key,
-     content text not null,
-     metadata jsonb not null default '{}'::jsonb,
-     embedding extensions.vector(768) not null
-   );
-
-   create or replace function public.match_knowledge_chunks(
-     query_embedding extensions.vector(768),
-     match_count int default 3
-   )
-   returns table (
-     chunk_id text,
-     content text,
-     metadata jsonb,
-     similarity double precision
-   )
-   language sql
-   stable
-   as $$
-     select
-       knowledge_chunks.chunk_id,
-       knowledge_chunks.content,
-       knowledge_chunks.metadata,
-       1 - (knowledge_chunks.embedding <=> query_embedding) as similarity
-     from public.knowledge_chunks
-     order by knowledge_chunks.embedding <=> query_embedding
-     limit greatest(match_count, 0);
-   $$;
-   ```
-
-3. Create a Gemini API key in Google AI Studio. Set `GEMINI_API_KEY`,
-   `SUPABASE_URL`, and `SUPABASE_KEY` in the environment.
+2. Create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY`.
    `.env.example` lists the variable names. The application does not load `.env`
-   files automatically. Keep Supabase service-role credentials on the server
-   only; configure table permissions and row-level security for your deployment.
+   files automatically. ChromaDB stores its persistent collection in
+   `data/chroma` by default; set `CHROMA_PERSIST_DIRECTORY` to change this path.
    The Gemini API offers a free tier subject to Google's current quotas and terms.
 
 ## Ingest and run
@@ -97,8 +60,8 @@ only when needed to satisfy the limit. Each chunk is embedded with
 `models/text-embedding-004` (768 dimensions). Query embeddings use the
 `retrieval_query` task type, and stored document embeddings use
 `retrieval_document`. Answers are generated with `gemini-1.5-flash` and
-configured to return JSON. Retrieval uses pgvector cosine distance to return at
-most three chunks.
+configured to return JSON. ChromaDB uses cosine distance to return at most three
+chunks.
 
 ## Tests
 

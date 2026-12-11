@@ -19,10 +19,12 @@ class RagChainTests(unittest.TestCase):
         self.gemini_client.embed_content.return_value = {
             "embedding": [0.1] * 768
         }
-        self.supabase_client = Mock()
-        self.supabase_client.rpc.return_value.execute.return_value = SimpleNamespace(
-            data=[self.chunk]
-        )
+        self.chroma_client = Mock()
+        self.chroma_client.get_collection.return_value.query.return_value = {
+            "ids": [["chunk-1"]],
+            "documents": [[self.chunk["content"]]],
+            "metadatas": [[self.chunk["metadata"]]],
+        }
 
     def test_returns_only_model_cited_retrieved_sources(self) -> None:
         model = self.gemini_client.GenerativeModel.return_value
@@ -37,7 +39,7 @@ class RagChainTests(unittest.TestCase):
 
         result = answer_question(
             "Can I get a refund?",
-            supabase_client=self.supabase_client,
+            chroma_client=self.chroma_client,
             gemini_client=self.gemini_client,
         )
 
@@ -58,15 +60,22 @@ class RagChainTests(unittest.TestCase):
         self.assertEqual(
             generation_config["response_mime_type"], "application/json"
         )
+        self.chroma_client.get_collection.return_value.query.assert_called_once_with(
+            query_embeddings=[[0.1] * 768],
+            n_results=3,
+            include=["documents", "metadatas"],
+        )
 
     def test_returns_insufficient_context_without_calling_chat_model(self) -> None:
-        self.supabase_client.rpc.return_value.execute.return_value = SimpleNamespace(
-            data=[]
-        )
+        self.chroma_client.get_collection.return_value.query.return_value = {
+            "ids": [[]],
+            "documents": [[]],
+            "metadatas": [[]],
+        }
 
         result = answer_question(
             "What is my plan?",
-            supabase_client=self.supabase_client,
+            chroma_client=self.chroma_client,
             gemini_client=self.gemini_client,
         )
 
@@ -83,7 +92,7 @@ class RagChainTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside retrieved context"):
             answer_question(
                 "Can I get a refund?",
-                supabase_client=self.supabase_client,
+                chroma_client=self.chroma_client,
                 gemini_client=self.gemini_client,
             )
 
@@ -91,6 +100,6 @@ class RagChainTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must not be empty"):
             answer_question(
                 "  ",
-                supabase_client=self.supabase_client,
+                chroma_client=self.chroma_client,
                 gemini_client=self.gemini_client,
             )

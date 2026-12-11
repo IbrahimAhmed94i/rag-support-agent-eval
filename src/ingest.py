@@ -1,4 +1,4 @@
-"""Markdown chunking and Supabase pgvector ingestion."""
+"""Markdown chunking and persistent Chroma ingestion."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from src.config import (
-    VECTOR_TABLE,
+    VECTOR_COLLECTION,
+    create_chroma_client,
     create_gemini_client,
-    create_supabase_client,
 )
 from src.embeddings import embed_text
 
@@ -177,16 +177,21 @@ def ingest_knowledge_base(path: Path | None = None) -> int:
         raise ValueError(f"No content chunks found in {knowledge_path}")
 
     gemini_client = create_gemini_client()
-    supabase_client = create_supabase_client()
+    chroma_client = create_chroma_client()
+    collection = chroma_client.get_or_create_collection(
+        name=VECTOR_COLLECTION,
+        metadata={"hnsw:space": "cosine"},
+    )
 
     for chunk in chunks:
         embedding = embed_text(
             gemini_client, chunk["content"], task_type="retrieval_document"
         )
-        (
-            supabase_client.table(VECTOR_TABLE)
-            .upsert({**chunk, "embedding": embedding}, on_conflict="chunk_id")
-            .execute()
+        collection.upsert(
+            ids=[chunk["chunk_id"]],
+            documents=[chunk["content"]],
+            metadatas=[chunk["metadata"]],
+            embeddings=[embedding],
         )
 
     return len(chunks)

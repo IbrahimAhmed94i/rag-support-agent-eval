@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 
 EMBEDDING_MODEL = "models/text-embedding-004"
 CHAT_MODEL = "gemini-1.5-flash"
 EMBEDDING_DIMENSIONS = 768
-VECTOR_TABLE = "knowledge_chunks"
-MATCH_FUNCTION = "match_knowledge_chunks"
+VECTOR_COLLECTION = "knowledge_chunks"
 RETRIEVAL_COUNT = 3
 
 
@@ -21,31 +21,17 @@ class ConfigurationError(RuntimeError):
 @dataclass(frozen=True)
 class Settings:
     gemini_api_key: str
-    supabase_url: str
-    supabase_key: str
 
 
 def get_settings() -> Settings:
     """Load required settings, failing explicitly when any are absent."""
     gemini_api_key = os.getenv("GEMINI_API_KEY")
-    supabase_url = os.getenv("SUPABASE_URL")
-    supabase_key = os.getenv("SUPABASE_KEY")
-    required = {
-        "GEMINI_API_KEY": gemini_api_key,
-        "SUPABASE_URL": supabase_url,
-        "SUPABASE_KEY": supabase_key,
-    }
-    missing = [name for name, value in required.items() if not value]
-    if missing:
+    if not gemini_api_key:
         raise ConfigurationError(
-            "Missing required environment variables: " + ", ".join(missing)
+            "Missing required environment variable: GEMINI_API_KEY"
         )
 
-    return Settings(
-        gemini_api_key=gemini_api_key,
-        supabase_url=supabase_url,
-        supabase_key=supabase_key,
-    )
+    return Settings(gemini_api_key=gemini_api_key)
 
 
 def create_gemini_client():
@@ -56,9 +42,12 @@ def create_gemini_client():
     return genai
 
 
-def create_supabase_client():
-    """Create a Supabase client from the configured project credentials."""
-    from supabase import create_client
+def create_chroma_client():
+    """Create a persistent Chroma client using the configured data directory."""
+    import chromadb
 
-    settings = get_settings()
-    return create_client(settings.supabase_url, settings.supabase_key)
+    project_root = Path(__file__).resolve().parents[1]
+    persist_directory = Path(
+        os.getenv("CHROMA_PERSIST_DIRECTORY", str(project_root / "data" / "chroma"))
+    )
+    return chromadb.PersistentClient(path=str(persist_directory))
