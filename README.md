@@ -59,7 +59,7 @@ between chunks in the same section. Long sentences are split at word boundaries
 only when needed to satisfy the limit. Each chunk is embedded with
 `models/gemini-embedding-001` (768 dimensions). Query embeddings use the
 `retrieval_query` task type, and stored document embeddings use
-`retrieval_document`. Answers are generated with `gemini-1.5-flash` and
+`retrieval_document`. Answers are generated with `gemini-3.5-flash-lite` and
 configured to return JSON. ChromaDB uses cosine distance to return at most three
 chunks.
 

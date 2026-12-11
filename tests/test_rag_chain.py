@@ -55,6 +55,10 @@ class RagChainTests(unittest.TestCase):
             output_dimensionality=768,
         )
         self.gemini_client.GenerativeModel.assert_called_once()
+        self.assertEqual(
+            self.gemini_client.GenerativeModel.call_args.kwargs["model_name"],
+            "models/gemini-3.5-flash-lite",
+        )
         generation_config = self.gemini_client.GenerativeModel.call_args.kwargs[
             "generation_config"
         ]

@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 EMBEDDING_MODEL = "models/gemini-embedding-001"
-CHAT_MODEL = "gemini-1.5-flash"
+CHAT_MODEL = "models/gemini-3.5-flash-lite"
 EMBEDDING_DIMENSIONS = 768
 VECTOR_COLLECTION = "knowledge_chunks"
 RETRIEVAL_COUNT = 3
