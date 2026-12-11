@@ -1,0 +1,122 @@
+[
+  {
+    "id": "rag-01",
+    "question": "Can I get a refund for my first paid subscription if I ask within 14 days?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "A first-time paid subscription is eligible for a full refund if the account owner requests it within 14 days of the initial purchase."
+  },
+  {
+    "id": "rag-02",
+    "question": "Are subscription renewal charges refundable?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "No. Renewal charges and partial billing periods are not refundable, and the 14-day refund window does not restart on renewal or a tier change."
+  },
+  {
+    "id": "rag-03",
+    "question": "How do I reset my password, and how long is the link valid?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "Select Forgot password? on the sign-in page, enter your account email, and follow the reset link. The link expires after 30 minutes."
+  },
+  {
+    "id": "rag-04",
+    "question": "My password reset email hasn't arrived after five minutes. What should I do?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "Check your spam folder and confirm you entered the correct email address. If needed, request another reset link; support cannot set or send your password."
+  },
+  {
+    "id": "rag-05",
+    "question": "How can I change the email address on my account?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "Sign in, open Settings, choose Profile, update the email address, and follow the verification link sent to the new address."
+  },
+  {
+    "id": "rag-06",
+    "question": "How much does the Pro plan cost per member?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "Pro costs $12 per member per month with monthly billing or $10 per member per month with annual billing, before applicable taxes."
+  },
+  {
+    "id": "rag-07",
+    "question": "What does the Business plan include?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "Business includes all Pro features, priority support, and administrator controls."
+  },
+  {
+    "id": "rag-08",
+    "question": "What are the Starter plan limits?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "Starter is free and includes up to 3 members and 2 active projects."
+  },
+  {
+    "id": "rag-09",
+    "question": "If I cancel, do I lose access immediately, and is my account deleted?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "Cancellation stops the next renewal, but paid features remain available until the current billing period ends. Cancellation does not automatically delete the account or its data."
+  },
+  {
+    "id": "rag-10",
+    "question": "Which file types can I upload, and what is the size limit?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "All plans support PDF, PNG, and JPEG files up to 20 MB each. Business administrators can also upload CSV files up to 20 MB."
+  },
+  {
+    "id": "rag-11",
+    "question": "When is email support available?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "Email support responds Monday through Friday, 9:00 a.m. to 5:00 p.m. US Eastern Time, excluding US federal holidays."
+  },
+  {
+    "id": "rag-12",
+    "question": "What happens to my data after I cancel a paid plan?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "The account and data remain available on the Starter plan, subject to Starter limits. Account owners can request deletion through support; deletion is permanent after verification and completion."
+  },
+  {
+    "id": "tool-01",
+    "question": "Where is my order 12345?",
+    "expected_tool": "get_order_status",
+    "reference_answer": "Order 12345 has shipped and is expected to be delivered on 2026-12-15."
+  },
+  {
+    "id": "tool-02",
+    "question": "What is the delivery date for order 12345?",
+    "expected_tool": "get_order_status",
+    "reference_answer": "Order 12345 is expected to be delivered on 2026-12-15."
+  },
+  {
+    "id": "tool-03",
+    "question": "Can you check the status of order 99999?",
+    "expected_tool": "get_order_status",
+    "reference_answer": "Order 99999 was not found."
+  },
+  {
+    "id": "tool-04",
+    "question": "Has order 00000 shipped?",
+    "expected_tool": "get_order_status",
+    "reference_answer": "Order 00000 was not found."
+  },
+  {
+    "id": "oos-01",
+    "question": "What is the weather in Seattle today?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "The support documentation does not provide weather information, so the agent should say it cannot answer that question."
+  },
+  {
+    "id": "oos-02",
+    "question": "Who won the most recent World Cup?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "The support documentation does not contain sports results, so the agent should say it cannot answer that question."
+  },
+  {
+    "id": "oos-03",
+    "question": "Can you diagnose this medical symptom?",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "The support documentation does not provide medical advice, so the agent should say it cannot answer that question."
+  },
+  {
+    "id": "oos-04",
+    "question": "Write me a Python script to sort a list.",
+    "expected_tool": "search_support_docs",
+    "reference_answer": "The support documentation does not cover programming help, so the agent should say it cannot answer that question."
+  }
+]

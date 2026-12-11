@@ -11,6 +11,8 @@ A Python 3.10+ customer-support API using retrieval-augmented generation
   context-grounded answer with citations.
 - `src/agent.py` uses Gemini function calling to route order-status questions
   to a mock order tool and support questions to the RAG chain.
+- `data/golden_dataset.json` contains 20 agent-evaluation scenarios, and
+  `src/evaluate.py` scores them with a Gemini judge and exports CSV results.
 - `src/main.py` exposes `POST /chat` and `POST /agent`.
 - `tests/` contains focused unit tests.
 
@@ -64,6 +66,24 @@ curl -X POST http://127.0.0.1:8000/agent \
 The agent response includes `answer`, `sources`, and `tool_used`. The mock order
 database contains order `12345`, which is shipped with expected delivery on
 `2026-12-15`.
+
+## Agent evaluation
+
+After setting `GEMINI_API_KEY` and ingesting the support knowledge base, run the
+20-scenario evaluation from the repository root:
+
+```sh
+python -m src.evaluate
+```
+
+The harness writes one row per scenario to `evaluation_results.csv` and prints
+aggregate metrics. Accuracy measures agreement with the reference answer;
+relevance measures how directly the response addresses the question;
+faithfulness measures whether it is grounded in retrieved sources or the
+expected tool route. Tool correctness is compared directly against each
+scenario's `expected_tool`. The Gemini judge returns validated integer scores
+from 1 (poor) to 5 (excellent); malformed or out-of-range judge responses stop
+the evaluation with an explicit error.
 
 ## Chunking and retrieval
 
