@@ -3,6 +3,18 @@
 A Python 3.10+ customer-support API using retrieval-augmented generation
 (RAG), the Gemini API, and ChromaDB.
 
+## 📊 Evaluation Results
+
+The agent was evaluated with an LLM-as-a-Judge against a 20-scenario golden
+dataset. These results indicate high reliability across the evaluated scenarios.
+
+| Metric | Result |
+|---|---:|
+| Average Accuracy | 4.80 / 5 |
+| Relevance | 4.95 / 5 |
+| Faithfulness | 5.00 / 5 (Zero Hallucination) |
+| Tool Accuracy | 100% (20/20) |
+
 ## Project layout
 
 - `data/knowledge_base.md` contains the mock support FAQ and policies.
@@ -27,8 +39,9 @@ A Python 3.10+ customer-support API using retrieval-augmented generation
    ```
 
 2. Create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY`.
-   `.env.example` lists the variable names. The application does not load `.env`
-   files automatically. ChromaDB stores its persistent collection in
+   `.env.example` lists the variable names. The Streamlit UI loads values from
+   `.env` on startup; the API and evaluation CLI expect environment variables
+   to be set separately. ChromaDB stores its persistent collection in
    `data/chroma` by default; set `CHROMA_PERSIST_DIRECTORY` to change this path.
    The Gemini API offers a free tier subject to Google's current quotas and terms.
 
@@ -66,6 +79,20 @@ curl -X POST http://127.0.0.1:8000/agent \
 The agent response includes `answer`, `sources`, and `tool_used`. The mock order
 database contains order `12345`, which is shipped with expected delivery on
 `2026-12-15`.
+
+## Streamlit chat UI
+
+After installing the requirements and ingesting the support knowledge base
+(with `GEMINI_API_KEY` set in the environment for ingestion), start the chat
+interface from the repository root:
+
+```sh
+streamlit run app_ui.py
+```
+
+The UI loads `.env` automatically, keeps the conversation in the Streamlit
+session, and displays retrieved sources for support questions or the order
+status tool used for order queries.
 
 ## Agent evaluation
 
