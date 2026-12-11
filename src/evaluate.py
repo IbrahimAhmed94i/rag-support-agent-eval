@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from time import monotonic, sleep
 from typing import Any
 
 from src.agent import run_agent
@@ -44,13 +46,52 @@ Score:
   tool route.
 Use integer scores from 1 (poor) to 5 (excellent). Return only a JSON object
 with exactly these keys: accuracy, relevance, faithfulness, justification.
-The justification must be a concise string. Do not include markdown fences.
+The justification must be a concise string. Output ONLY raw JSON: no markdown
+fences, prose, or extra fields.
 """
+JUDGE_RETRY_PROMPT = (
+    "Your previous response was not valid JSON or was missing fields. "
+    "Please output ONLY the requested JSON object with no extra text."
+)
 
 JUDGE_GENERATION_CONFIG = {
     "response_mime_type": "application/json",
     "temperature": 0,
 }
+GEMINI_REQUEST_INTERVAL_SECONDS = 4.2
+
+
+class _RateLimitedGenerativeModel:
+    def __init__(self, model: Any, wait_for_quota: Callable[[], None]) -> None:
+        self._model = model
+        self._wait_for_quota = wait_for_quota
+
+    def generate_content(self, *args: Any, **kwargs: Any) -> Any:
+        self._wait_for_quota()
+        return self._model.generate_content(*args, **kwargs)
+
+
+class _RateLimitedGeminiClient:
+    def __init__(self, client: Any, interval_seconds: float) -> None:
+        self._client = client
+        self._interval_seconds = interval_seconds
+        self._last_request_at: float | None = None
+
+    def _wait_for_quota(self) -> None:
+        now = monotonic()
+        if self._last_request_at is not None:
+            delay = self._interval_seconds - (now - self._last_request_at)
+            if delay > 0:
+                sleep(delay)
+        self._last_request_at = monotonic()
+
+    def GenerativeModel(self, *args: Any, **kwargs: Any) -> _RateLimitedGenerativeModel:
+        model = self._client.GenerativeModel(*args, **kwargs)
+        return _RateLimitedGenerativeModel(model, self._wait_for_quota)
+
+    def embed_content(self, *args: Any, **kwargs: Any) -> Any:
+        self._wait_for_quota()
+        return self._client.embed_content(*args, **kwargs)
 
 
 def load_dataset(path: Path = DEFAULT_DATASET_PATH) -> list[dict[str, str]]:
@@ -91,10 +132,26 @@ def load_dataset(path: Path = DEFAULT_DATASET_PATH) -> list[dict[str, str]]:
 def _parse_judge_response(raw_response: Any) -> dict[str, int | str]:
     if not isinstance(raw_response, str) or not raw_response.strip():
         raise ValueError("The judge returned an empty response")
+
+    candidate = raw_response.strip()
+    fenced_json = re.search(
+        r"```(?:json)?\s*(.*?)\s*```",
+        candidate,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if fenced_json:
+        candidate = fenced_json.group(1).strip()
+
     try:
-        result = json.loads(raw_response)
-    except json.JSONDecodeError as error:
-        raise ValueError("The judge returned invalid JSON") from error
+        result = json.loads(candidate)
+    except json.JSONDecodeError as direct_error:
+        json_object = re.search(r"\{.*\}", candidate, flags=re.DOTALL)
+        if not json_object:
+            raise ValueError("The judge returned invalid JSON") from direct_error
+        try:
+            result = json.loads(json_object.group(0))
+        except json.JSONDecodeError as extracted_error:
+            raise ValueError("The judge returned invalid JSON") from extracted_error
 
     if not isinstance(result, dict) or set(result) != JUDGE_FIELDS:
         raise ValueError("The judge response must contain exactly the required fields")
@@ -173,7 +230,9 @@ def evaluate_dataset(
 
     if agent_fn is None or judge_model is None:
         if gemini_client is None:
-            gemini_client = create_gemini_client()
+            gemini_client = _RateLimitedGeminiClient(
+                create_gemini_client(), GEMINI_REQUEST_INTERVAL_SECONDS
+            )
     if agent_fn is None:
         if chroma_client is None:
             chroma_client = create_chroma_client()
@@ -219,10 +278,22 @@ def evaluate_dataset(
         route_label, tool_correct = _route_result(
             actual_tool, scenario["expected_tool"]
         )
-        judge_response = judge_model.generate_content(
-            _judge_prompt(scenario, answer, actual_tool, sources)
-        )
-        scores = _parse_judge_response(getattr(judge_response, "text", None))
+        judge_prompt = _judge_prompt(scenario, answer, actual_tool, sources)
+        for attempt in range(3):
+            prompt = (
+                f"{judge_prompt}\n\n{JUDGE_RETRY_PROMPT}"
+                if attempt
+                else judge_prompt
+            )
+            judge_response = judge_model.generate_content(prompt)
+            try:
+                scores = _parse_judge_response(
+                    getattr(judge_response, "text", None)
+                )
+                break
+            except ValueError:
+                if attempt == 2:
+                    raise
         rows.append(
             {
                 "ID": scenario["id"],

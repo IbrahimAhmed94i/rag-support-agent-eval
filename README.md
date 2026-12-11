@@ -82,8 +82,11 @@ relevance measures how directly the response addresses the question;
 faithfulness measures whether it is grounded in retrieved sources or the
 expected tool route. Tool correctness is compared directly against each
 scenario's `expected_tool`. The Gemini judge returns validated integer scores
-from 1 (poor) to 5 (excellent); malformed or out-of-range judge responses stop
-the evaluation with an explicit error.
+from 1 (poor) to 5 (excellent). The evaluator accepts JSON in markdown fences
+or surrounded by extra text, and retries up to twice when a judge response is
+malformed or invalid; it stops with an explicit error if all attempts fail.
+The default CLI spaces Gemini requests to reduce free-tier per-minute quota
+failures.
 
 ## Chunking and retrieval
 
