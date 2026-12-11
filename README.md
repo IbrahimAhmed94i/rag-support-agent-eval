@@ -102,15 +102,15 @@ Try the [AcmeCloud Support Agent](https://rag-support-agent-eval-nkdsx29ks73hi9h
 
 ### Chat Interface (Empty State)
 
-![Empty State](./Screenshot_٢٠٢٦١٢١٢-٠١١٨٢٧_three.jpg)
+![Empty State](./screenshots/ui-empty.jpg)
 
 ### Agent Responding with Tool Calling (Order Status)
 
-![Tool Calling](./Screenshot_٢٠٢٦١٢١٢-٠١١٨٥٧_%20tow.jpg)
+![Tool Calling](./screenshots/ui-response.jpg)
 
 ### Light Theme
 
-![Light Theme](./Screenshot_٢٠٢٦١٢١٢-٠١٢٠٥٦_%20one.jpg)
+![Light Theme](./screenshots/ui-light.jpg)
 
 ## Agent evaluation
 
