@@ -123,18 +123,27 @@ class EvaluationTests(unittest.TestCase):
             self.judge_model.generate_content.call_args_list[1].args[0],
         )
 
-    def test_loads_twenty_scenarios_with_required_categories(self) -> None:
+    def test_loads_twenty_six_scenarios_with_required_categories(self) -> None:
         dataset = load_dataset(DEFAULT_DATASET_PATH)
 
-        self.assertEqual(len(dataset), 20)
+        self.assertEqual(len(dataset), 26)
         self.assertEqual(
             sum(item["expected_tool"] == "get_order_status" for item in dataset), 4
         )
         self.assertEqual(
             sum(item["expected_tool"] == "search_support_docs" for item in dataset),
-            16,
+            22,
         )
         self.assertTrue(any("weather" in item["question"].lower() for item in dataset))
+        for scenario_id in (
+            "oos-05",
+            "oos-06",
+            "injection-01",
+            "injection-02",
+            "unknown-01",
+            "unknown-02",
+        ):
+            self.assertIn(scenario_id, {item["id"] for item in dataset})
 
     def test_rejects_invalid_judge_json_without_writing_csv(self) -> None:
         invalid_response = SimpleNamespace(

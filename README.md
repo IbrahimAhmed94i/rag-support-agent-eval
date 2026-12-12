@@ -2,8 +2,8 @@
 
 # AcmeCloud Support Agent
 
-A Python 3.10+ customer-support API using retrieval-augmented generation
-(RAG), the Gemini API, and ChromaDB.
+A Python 3.10+ customer-support prototype API using retrieval-augmented
+generation (RAG), the Gemini API, and ChromaDB.
 
 ## 📚 Technical Q&A (For Recruiters & Engineers)
 
@@ -39,14 +39,15 @@ currently bypasses FastAPI and calls the agent in-process.
 
 ## 📊 Evaluation Results
 
-The agent was evaluated with an LLM-as-a-Judge against a 20-scenario golden
-dataset. These results indicate high reliability across the evaluated scenarios.
+The existing results were produced by a Gemini LLM judge on the original
+20-scenario dataset. Six additional challenge scenarios have since been added
+and are not reflected in these results.
 
 | Metric | Result |
 |---|---:|
 | Average Accuracy | 4.80 / 5 |
 | Relevance | 4.95 / 5 |
-| Faithfulness | 5.00 / 5 (Zero Hallucination) |
+| Faithfulness | 5.00/5 on 20 scenarios, LLM judge |
 | Tool Accuracy | 100% (20/20) |
 
 ## Project layout
@@ -57,10 +58,21 @@ dataset. These results indicate high reliability across the evaluated scenarios.
   context-grounded answer with citations.
 - `src/agent.py` uses Gemini function calling to route order-status questions
   to a mock order tool and support questions to the RAG chain.
-- `data/golden_dataset.json` contains 20 agent-evaluation scenarios, and
+- `data/golden_dataset.json` contains 26 agent-evaluation scenarios, and
   `src/evaluate.py` scores them with a Gemini judge and exports CSV results.
 - `src/main.py` exposes `POST /chat` and `POST /agent`.
 - `tests/` contains focused unit tests.
+
+## Limitations
+
+- The golden dataset is small and was written by the author.
+- The Gemini judge scores outputs from the Gemini-powered agent, so judge and
+  agent errors may be correlated. The published scores cover only the original
+  20 scenarios; the six added challenge scenarios have not been evaluated.
+- No automated application tests cover prompt-injection or out-of-scope
+  handling.
+- The order database is a mock.
+- The prototype has no authentication or rate limiting.
 
 ## Setup
 
@@ -149,7 +161,7 @@ Try the [AcmeCloud Support Agent](https://rag-support-agent-eval-nkdsx29ks73hi9h
 ## Agent evaluation
 
 After setting `GEMINI_API_KEY` and ingesting the support knowledge base, run the
-20-scenario evaluation from the repository root:
+26-scenario evaluation from the repository root:
 
 ```sh
 python -m src.evaluate

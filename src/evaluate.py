@@ -323,7 +323,7 @@ def evaluate_dataset(
 
 
 def main() -> None:
-    """Run the default 20-scenario evaluation and print aggregate metrics."""
+    """Run the default dataset evaluation and print aggregate metrics."""
     result = evaluate_dataset()
     print(json.dumps(result["summary"], indent=2))
 
