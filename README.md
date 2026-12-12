@@ -1,7 +1,41 @@
+[![CI](https://github.com/IbrahimAhmed94i/rag-support-agent-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/IbrahimAhmed94i/rag-support-agent-eval/actions/workflows/ci.yml)
+
 # AcmeCloud Support Agent
 
 A Python 3.10+ customer-support API using retrieval-augmented generation
 (RAG), the Gemini API, and ChromaDB.
+
+## 📚 Technical Q&A (For Recruiters & Engineers)
+
+Explore the implementation decisions, trade-offs, evaluation approach, and
+production considerations in the [Technical Interview Q&A](docs/interview-qa.md).
+
+## Architecture Overview
+
+The application has two entry points. The Streamlit UI calls the agent directly;
+FastAPI separately exposes HTTP endpoints for API clients. Gemini handles tool
+selection and response generation, while ChromaDB and the mock order database
+provide the corresponding data.
+
+```text
+User -> Streamlit UI -> Agent -> Gemini function calling
+                          |           |-> get_order_status -> Mock DB
+                          |           `-> search_support_docs -> RAG
+                          |                                      |-> Gemini embeds query
+                          |                                      |-> ChromaDB retrieves chunks
+                          |                                      `-> Gemini grounded answer
+                          `-----------------------------------------------> UI response
+
+API client -> FastAPI
+                |-> /agent -> Agent (same tool routes)
+                `-> /chat  -> RAG (direct answer)
+```
+
+For support questions, the RAG path embeds the query, retrieves up to three
+relevant chunks from ChromaDB, and asks Gemini to answer from that context.
+Order questions use the mock order database instead. FastAPI's `/agent` endpoint
+uses the agent router; `/chat` calls the RAG chain directly. The Streamlit UI
+currently bypasses FastAPI and calls the agent in-process.
 
 ## 📊 Evaluation Results
 
